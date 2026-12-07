@@ -59,9 +59,21 @@ describe('KingSejong tokens', () => {
     ]);
   });
 
-  it('numbers: integers and decimals with digits on both sides', () => {
+  it('numbers: integers, decimals, scientific notation, hex and binary', () => {
     expect(line('x = 3.14 + 2')).toEqual([['x', 'identifier'], ['=', 'operator'], ['3.14', 'number.float'], ['+', 'operator'], ['2', 'number']]);
     expect(line('1.')).toEqual([['1', 'number'], ['.', 'delimiter']]);
+    expect(line('0xFF & 0b1010')).toEqual([['0xFF', 'number.hex'], ['&', 'operator'], ['0b1010', 'number.binary']]);
+    expect(line('1e10 + 2.5E-3')).toEqual([['1e10', 'number.float'], ['+', 'operator'], ['2.5E-3', 'number.float']]);
+  });
+
+  it('v0.7-v0.9 keywords, bitwise operators and builtins', () => {
+    expect(line('중단')).toEqual([['중단', 'keyword']]);
+    expect(line('계속')).toEqual([['계속', 'keyword']]);
+    expect(line('a << 2 | ~b')).toEqual([
+      ['a', 'identifier'], ['<<', 'operator'], ['2', 'number'], ['|', 'operator'], ['~', 'operator'], ['b', 'identifier'],
+    ]);
+    expect(line('목록에 덧붙인다(3)').slice(0, 3)).toEqual([['목록', 'identifier'], ['에', 'keyword.josa'], ['덧붙인다', 'predefined']]);
+    expect(line('문자코드("가")')[0]).toEqual(['문자코드', 'predefined']);
   });
 
   it('keywords, types and constants from the lexer table', () => {
