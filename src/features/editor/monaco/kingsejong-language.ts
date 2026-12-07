@@ -2,14 +2,14 @@
  * KingSejong language support for Monaco: tokens, brackets, indentation,
  * completion, hover and formatting.
  *
- * The token rules follow the language's own lexer (kingsejong-lang v0.6,
+ * The token rules follow the language's own lexer (kingsejong-lang v0.9.0,
  * src/lexer/Token.cpp and Lexer.cpp), not a generic C-like grammar:
  * - Comments: `#` to end of line (the documented form), and `//` and
  *   `/* *\/`, which the lexer also accepts.
  * - Strings: "..." or '...', with escapes \n \t \r \\ \" \' (any other
  *   escaped character stands for itself). There are no raw or template strings.
- * - Numbers: decimal integers and decimals with digits on both sides of the
- *   point (`3.14`). No exponent, hex or digit separators.
+ * - Numbers: hexadecimal (`0xFF`), binary (`0b1010`), decimal integers, and
+ *   decimals/scientific notation (`3.14`, `1e10`, `2.5E-3`). No digit separators.
  * - Identifiers: ASCII letters, `_` and every character of three-byte UTF-8,
  *   which includes Hangul, then also digits.
  * - Keywords: the table in Token.cpp. Particles (조사) are tokens too. The
@@ -30,7 +30,7 @@ type Monaco = typeof monacoEditor;
 /** Statement and declaration keywords (Token.cpp), without particles and range markers. */
 export const KEYWORDS = [
   '만약', '아니면', '반복', '반복한다', '동안', '각각',
-  '함수', '반환', '가져오기',
+  '함수', '반환', '중단', '계속', '가져오기',
   '그리고', '또는', '하고', '하라', 'when',
   '시도', '오류', '마지막', '던지다',
   '클래스', '생성자', '공개', '비공개', '자신', '상속', '상위',
@@ -54,16 +54,18 @@ export const RANGE_MARKERS = ['부터', '까지', '미만', '초과', '이하', 
  * the particle-based array methods. Highlighted, but plain identifiers to the lexer.
  */
 export const BUILTINS = [
-  '출력', '입력', '타입', '길이', '부분문자열', '포함', '추가',
+  '출력', '오류_출력', '입력', '타입', '길이', '부분문자열', '포함', '추가',
+  '문자코드', '코드문자', '명령줄_인자', '파일_바이트_읽기', '파일_바이트_쓰기',
   '딕셔너리_키들', '딕셔너리_값들', '딕셔너리_포함', '분리', '찾기', '바꾸기', '대문자', '소문자',
   '반올림', '올림', '내림', '절대값', '제곱근', '제곱',
   'JSON_파싱', 'JSON_문자열화', '현재_시간', '현재_날짜', '현재_시각', '현재_날짜시간', '시간_포맷', '타임스탬프', '슬립',
   '정규표현식_일치', '정규표현식_검색', '정규표현식_모두_찾기', '정규표현식_치환', '정규표현식_분리', '정규표현식_추출', '정규표현식_개수',
   '이메일_검증', 'URL_검증', '전화번호_검증', 'Base64_인코딩', 'Base64_디코딩', 'URL_인코딩',
   '문자열_해시', '해시_비교', '체크섬', 'XOR_암호화', 'XOR_복호화', '시저_암호화', '시저_복호화', '랜덤_문자열', '랜덤_숫자',
-  'assert', 'assert_같음', 'assert_다름', 'assert_참', 'assert_거짓',
+  'assert', 'assert_같음', 'assert_다름', 'assert_근사', 'assert_참', 'assert_거짓',
+  '판단한다',
   // Array methods used with particles: 숫자들을 걸러낸다(...)
-  '걸러낸다', '변환한다', '바꾼다', '축약한다', '찾다', '정렬한다', '역순으로_나열한다',
+  '걸러낸다', '변환한다', '바꾼다', '축약한다', '찾다', '정렬한다', '역순으로_나열한다', '덧붙인다',
 ];
 
 const ID_START = 'A-Za-z_\\u0800-\\uffff';
@@ -145,8 +147,11 @@ export const kingsejongLanguageTokensProvider: monacoEditor.languages.IMonarchLa
       [/"/, 'string.quote', '@stringDouble'],
       [/'/, 'string.quote', '@stringSingle'],
 
-      // Numbers, followed directly by a range marker in "1부터 10까지", "3번".
-      [/\d+\.\d+/, 'number.float'],
+      // Numbers: hex, binary, scientific/float, integer (followed directly by a range marker in "1부터 10까지", "3번").
+      [/0[xX][0-9a-fA-F]+/, 'number.hex'],
+      [/0[bB][01]+/, 'number.binary'],
+      [/\d+\.\d+(?:[eE][+-]?\d+)?/, 'number.float'],
+      [/\d+[eE][+-]?\d+/, 'number.float'],
       [/\d+/, 'number'],
 
       // A word ending in a range marker: "시작부터", "끝까지", "횟수번".
@@ -188,7 +193,7 @@ export const kingsejongLanguageTokensProvider: monacoEditor.languages.IMonarchLa
 
       // Brackets, operators and delimiters
       [/[{}()[\]]/, '@brackets'],
-      [/->|==|!=|<=|>=|&&|\|\||[=+\-*/%<>!]/, 'operator'],
+      [/->|==|!=|<=|>=|&&|\|\||<<|>>|[=+\-*/%<>!&|^~]/, 'operator'],
       [/[;,.:]/, 'delimiter'],
       [/[ \t\r\n]+/, ''],
     ],
